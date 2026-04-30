@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Account Store</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #b8a9c9;
+            --secondary: #e2d5f0;
+            --bg: #f9f5ff;
+            --text: #4a3b5c;
+            --card: #ffffff;
+        }
+
+        body {
+            font-family: 'Poppins', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, var(--bg) 0%, #f0eaf8 100%);
+            color: var(--text);
+            min-height: 100vh;
+            transition: all 0.3s;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            padding: 1rem 2rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .nav-links a, .nav-links span {
+            color: white;
+            text-decoration: none;
+            margin-left: 1.5rem;
+            font-weight: 500;
+        }
+
+        .nav-links a:hover {
+            opacity: 0.8;
+        }
+
+        /* Cards */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .product-card {
+            background: var(--card);
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            transition: transform 0.3s;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .product-img {
+            width: 100%;
+            height: 210px;
+            object-fit: cover;
+            background: #eee;
+        }
+
+        .product-info {
+            padding: 1.3rem;
+        }
+
+        .product-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+        }
+
+        .product-spec {
+            font-size: 0.85rem;
+            color: #6b5a7e;
+            margin-bottom: 0.5rem;
+        }
+
+        .product-price {
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin: 12px 0;
+        }
+
+        .btn-buy, button, .btn {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 10px 24px;
+            border-radius: 40px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-buy:hover, button:hover {
+            background: var(--text);
+            transform: scale(1.02);
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0d4f0;
+            border-radius: 16px;
+            font-family: inherit;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 32px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .close {
+            float: right;
+            font-size: 28px;
+            cursor: pointer;
+        }
+
+        .admin-section {
+            background: rgba(255,255,255,0.9);
+            padding: 24px;
+            border-radius: 28px;
+            margin-bottom: 30px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .btn-sm {
+            padding: 6px 14px;
+            font-size: 0.8rem;
+            margin: 0 4px;
+        }
+
+        @media (max-width: 768px) {
+            .navbar { flex-direction: column; gap: 10px; }
+            .nav-links a, .nav-links span { margin: 0 10px; }
+        }
+    </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+    // ==================== INITIAL DATA ====================
+    function initData() {
+        if (!localStorage.getItem('users')) {
+            const users = [
+                { id: 1, username: 'owner', password: 'owner11', role: 'owner' }
+            ];
+            localStorage.setItem('users', JSON.stringify(users));
+        }
+        if (!localStorage.getItem('products')) {
+            localStorage.setItem('products', JSON.stringify([]));
+        }
+        if (!localStorage.getItem('settings')) {
+            const settings = {
+                store_name: 'Game Account Store',
+                whatsapp_number: '6281234567890',
+                dana_number: '6281234567890',
+                ovo_number: '6281234567890',
+                qris_image: '',
+                payment_methods: { dana: true, gopay: true, ovo: true, qris: true },
+                theme_primary: '#b8a9c9',
+                theme_secondary: '#e2d5f0',
+                theme_bg: '#f9f5ff'
+            };
+            localStorage.setItem('settings', JSON.stringify(settings));
+        }
+        if (!localStorage.getItem('currentUser')) {
+            localStorage.setItem('currentUser', JSON.stringify(null));
+        }
+    }
+
+    // Helper functions
+    function getSettings() {
+        return JSON.parse(localStorage.getItem('settings'));
+    }
+
+    function saveSettings(settings) {
+        localStorage.setItem('settings', JSON.stringify(settings));
+        applyTheme(settings);
+    }
+
+    function getProducts() {
+        return JSON.parse(localStorage.getItem('products'));
+    }
+
+    function saveProducts(products) {
+        localStorage.setItem('products', JSON.stringify(products));
+    }
+
+    function getUsers() {
+        return JSON.parse(localStorage.getItem('users'));
+    }
+
+    function saveUsers(users) {
+        localStorage.setItem('users', JSON.stringify(users));
+    }
+
+    function getCurrentUser() {
+        return JSON.parse(localStorage.getItem('currentUser'));
+    }
+
+    function setCurrentUser(user) {
+        localStorage.setItem('currentUser', JSON.stringify(user));
+    }
+
+    function applyTheme(settings) {
+        document.documentElement.style.setProperty('--primary', settings.theme_primary);
+        document.documentElement.style.setProperty('--secondary', settings.theme_secondary);
+        document.documentElement.style.setProperty('--bg', settings.theme_bg);
+    }
+
+    // ==================== RENDER APP ====================
+    function render() {
+        const currentUser = getCurrentUser();
+        if (!currentUser) {
+            renderLoginPage();
+        } else if (currentUser.role === 'owner') {
+            renderAdminPage();
+        } else {
+            renderUserDashboard();
+        }
+    }
+
+    function renderLoginPage() {
+        const settings = getSettings();
+        applyTheme(settings);
+        const html = `
+            <div class="container" style="max-width: 480px; margin-top: 60px;">
+                <div style="background: white; padding: 35px; border-radius: 40px; box-shadow: 0 20px 40px rgba(0,0,0,0.08);">
+                    <h2 style="text-align: center;">🎮 ${settings.store_name}</h2>
+                    <p style="text-align: center; margin-bottom: 25px;">Login / Daftar</p>
+                    <div id="loginError" style="color:red; margin-bottom:15px;"></div>
+                    <div id="loginSuccess" style="color:green; margin-bottom:15px;"></div>
+                    
+                    <form id="loginForm">
+                        <h3>Login</h3>
+                        <div class="form-group"><label>Username</label><input type="text" id="loginUsername" required></div>
+                        <div class="form-group"><label>Password</label><input type="password" id="loginPassword" required></div>
+                        <button type="submit">Login</button>
+                    </form>
+                    <hr style="margin: 25px 0;">
+                    <form id="registerForm">
+                        <h3>Daftar Baru</h3>
+                        <div class="form-group"><label>Username</label><input type="text" id="regUsername" required></div>
+                        <div class="form-group"><label>Password</label><input type="password" id="regPassword" required></div>
+                        <button type="submit">Daftar</button>
+                    </form>
+                    <p style="text-align: center; margin-top: 20px; font-size:0.8rem;">Owner: owner / owner11</p>
+                </div>
+            </div>
+        `;
+        document.getElementById('app').innerHTML = html;
+
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            const users = getUsers();
+            const user = users.find(u => u.username === username && u.password === password);
+            if (user) {
+                setCurrentUser({ id: user.id, username: user.username, role: user.role });
+                render();
+            } else {
+                document.getElementById('loginError').innerText = 'Username atau password salah!';
+            }
+        });
+
+        document.getElementById('registerForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('regUsername').value;
+            const password = document.getElementById('regPassword').value;
+            let users = getUsers();
+            if (users.find(u => u.username === username)) {
+                document.getElementById('loginError').innerText = 'Username sudah ada!';
+                return;
+            }
+            const newId = users.length + 1;
+            users.push({ id: newId, username, password, role: 'user' });
+            saveUsers(users);
+            document.getElementById('loginSuccess').innerText = 'Registrasi berhasil! Silakan login.';
+            document.getElementById('regUsername').value = '';
+            document.getElementById('regPassword').value = '';
+        });
+    }
+
+    function renderUserDashboard() {
+        const currentUser = getCurrentUser();
+        const settings = getSettings();
+        const products = getProducts();
+        applyTheme(settings);
+        
+        let productsHtml = '';
+        products.forEach(p => {
+            productsHtml += `
+                <div class="product-card">
+                    <img src="${p.image || 'https://via.placeholder.com/300x200?text=No+Image'}" class="product-img" onerror="this.src='https://via.placeholder.com/300x200?text=Gambar+Error'">
+                    <div class="product-info">
+                        <h3 class="product-title">${escapeHtml(p.name)}</h3>
+                        <div class="product-spec">📋 Spek:<br>${escapeHtml(p.spec)}</div>
+                        <div class="product-spec">📝 ${escapeHtml(p.description)}</div>
+                        <div class="product-price">💰 Rp ${p.price.toLocaleString()}</div>
+                        <button class="btn-buy" onclick="buyProduct(${p.id}, '${escapeHtml(p.name)}', ${p.price})">Beli Sekarang</button>
+                    </div>
+                </div>
+            `;
+        });
+
+        const html = `
+            <nav class="navbar">
+                <div class="logo">${escapeHtml(settings.store_name)}</div>
+                <div class="nav-links">
+                    <span>Halo, ${escapeHtml(currentUser.username)} 👋</span>
+                    <a href="#" onclick="logout()">Logout</a>
+                </div>
+            </nav>
+            <div class="container">
+                <h1 style="margin:25px 0 10px;">🔥 Daftar Akun Tersedia</h1>
+                <div class="product-grid" id="productGrid">
+                    ${productsHtml || '<p>Belum ada akun. Owner akan segera menambahkan.</p>'}
+                </div>
+            </div>
+            <div id="paymentModal" class="modal">
+                <div class="modal-content">
+                    <span class="close" onclick="closeModal()">&times;</span>
+                    <h3>Pilih Metode Pembayaran</h3>
+                    <div id="paymentOptions"></div>
+                    <div id="qrisPreview" style="display:none; margin-top:15px; text-align:center;"></div>
+                    <button class="btn-buy" style="margin-top:20px;" onclick="processPayment()">Lanjut ke WhatsApp</button>
+                </div>
+            </div>
+        `;
+        document.getElementById('app').innerHTML = html;
+        window.currentProductForBuy = null;
+        window.buyProduct = (id, name, price) => {
+            window.currentProductForBuy = { id, name, price };
+            const settings = getSettings();
+            const methods = settings.payment_methods;
+            let opts = '';
+            if (methods.dana) opts += `<label><input type="radio" name="payment" value="Dana"> 💰 Dana (${settings.dana_number})</label><br>`;
+            if (methods.gopay) opts += `<label><input type="radio" name="payment" value="Gopay"> 🟢 Gopay</label><br>`;
+            if (methods.ovo) opts += `<label><input type="radio" name="payment" value="Ovo"> 💜 OVO (${settings.ovo_number})</label><br>`;
+            if (methods.qris && settings.qris_image) opts += `<label><input type="radio" name="payment" value="QRIS"> 📱 QRIS (Scan)</label><br>`;
+            document.getElementById('paymentOptions').innerHTML = opts;
+            document.getElementById('paymentModal').style.display = 'flex';
+            document.getElementById('qrisPreview').style.display = 'none';
+            // Attach event to radio buttons
+            document.querySelectorAll('input[name="payment"]').forEach(radio => {
+                radio.removeEventListener('change', handleQrisPreview);
+                radio.addEventListener('change', handleQrisPreview);
+            });
+        };
+        window.closeModal = () => {
+            document.getElementById('paymentModal').style.display = 'none';
+        };
+        window.processPayment = () => {
+            const selected = document.querySelector('input[name="payment"]:checked');
+            if (!selected) { alert('Pilih metode pembayaran!'); return; }
+            const method = selected.value;
+            const settings = getSettings();
+            let paymentDetail = '';
+            if (method === 'Dana') paymentDetail = `Dana: ${settings.dana_number}`;
+            else if (method === 'Ovo') paymentDetail = `OVO: ${settings.ovo_number}`;
+            else if (method === 'Gopay') paymentDetail = 'Gopay (via nomor WA owner)';
+            else if (method === 'QRIS') paymentDetail = 'QRIS (scan gambar di bawah)';
+            let message = `Halo, saya ingin membeli akun *${window.currentProductForBuy.name}* dengan harga Rp ${window.currentProductForBuy.price.toLocaleString()}. Metode pembayaran: ${method} - ${paymentDetail}. Mohon instruksi. Terima kasih.`;
+            if (method === 'QRIS') message += ` Saya akan scan QRIS.`;
+            const waUrl = `https://wa.me/${settings.whatsapp_number}?text=${encodeURIComponent(message)}`;
+            window.open(waUrl, '_blank');
+            closeModal();
+        };
+        function handleQrisPreview(e) {
+            if (e.target.value === 'QRIS') {
+                const settings = getSettings();
+                const qrisHtml = `<img src="${settings.qris_image}" style="max-width:200px; border-radius:12px;">`;
+                document.getElementById('qrisPreview').innerHTML = qrisHtml;
+                document.getElementById('qrisPreview').style.display = 'block';
+            } else {
+                document.getElementById('qrisPreview').style.display = 'none';
+            }
+        }
+    }
+
+    function renderAdminPage() {
+        const settings = getSettings();
+        const products = getProducts();
+        applyTheme(settings);
+        
+        let productsTable = '';
+        products.forEach(p => {
+            productsTable += `
+                <tr>
+                    <td>${p.id}</td>
+                    <td>${escapeHtml(p.name)}</td>
+                    <td>Rp ${p.price.toLocaleString()}</td>
+                    <td>
+                        <button class="btn-sm" onclick="editProduct(${p.id})">Edit</button>
+                        <button class="btn-sm" onclick="deleteProduct(${p.id})" style="background:#d63031;">Hapus</button>
+                    </td>
+                </tr>
+            `;
+        });
+
+        const html = `
+            <nav class="navbar">
+                <div class="logo">Admin: ${escapeHtml(settings.store_name)}</div>
+                <div class="nav-links">
+                    <a href="#" onclick="logout()">Logout</a>
+                </div>
+            </nav>
+            <div class="container">
+                <h1>Dashboard Owner</h1>
+                <!-- Tambah Produk -->
+                <div class="admin-section">
+                    <h2>➕ Tambah Akun Baru</h2>
+                    <form id="addProductForm">
+                        <div class="form-group"><label>Nama Akun</label><input type="text" id="prodName" required></div>
+                        <div class="form-group"><label>Deskripsi</label><textarea id="prodDesc" rows="2"></textarea></div>
+                        <div class="form-group"><label>Spesifikasi</label><textarea id="prodSpec" rows="3" required></textarea></div>
+                        <div class="form-group"><label>Harga (Rp)</label><input type="number" id="prodPrice" required></div>
+                        <div class="form-group"><label>Foto Akun (URL atau upload base64)</label><input type="file" id="prodImage" accept="image/*"></div>
+                        <button type="submit">Tambah Akun</button>
+                    </form>
+                </div>
+                <!-- Daftar Produk -->
+                <div class="admin-section">
+                    <h2>📦 Kelola Akun</h2>
+                    <table><thead><tr><th>ID</th><th>Nama</th><th>Harga</th><th>Aksi</th></tr></thead><tbody>${productsTable}</tbody></table>
+                </div>
+                <!-- Pengaturan Toko -->
+                <div class="admin-section">
+                    <h2>⚙️ Pengaturan Toko & Pembayaran</h2>
+                    <form id="settingsForm">
+                        <div class="form-group"><label>Nama Toko</label><input type="text" id="storeName" value="${escapeHtml(settings.store_name)}" required></div>
+                        <div class="form-group"><label>Nomor WhatsApp Owner (62xxx)</label><input type="text" id="whatsapp" value="${settings.whatsapp_number}"></div>
+                        <div class="form-group"><label>Nomor Akun Dana</label><input type="text" id="dana" value="${settings.dana_number}"></div>
+                        <div class="form-group"><label>Nomor Akun OVO</label><input type="text" id="ovo" value="${settings.ovo_number}"></div>
+                        <div class="form-group"><label>Gambar QRIS (upload)</label><input type="file" id="qrisFile" accept="image/*"> ${settings.qris_image ? '<p>QRIS sudah ada</p>' : ''}</div>
+                        <div class="form-group">
+                            <label>Metode Pembayaran Aktif</label><br>
+                            <label><input type="checkbox" id="payDana" ${settings.payment_methods.dana ? 'checked' : ''}> Dana</label><br>
+                            <label><input type="checkbox" id="payGopay" ${settings.payment_methods.gopay ? 'checked' : ''}> Gopay</label><br>
+                            <label><input type="checkbox" id="payOvo" ${settings.payment_methods.ovo ? 'checked' : ''}> OVO</label><br>
+                            <label><input type="checkbox" id="payQris" ${settings.payment_methods.qris ? 'checked' : ''}> QRIS</label>
+                        </div>
+                        <div class="form-group">
+                            <label>Warna Tema (Estetik)</label>
+                            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                                <input type="color" id="themePrimary" value="${settings.theme_primary}"> Primary
+                                <input type="color" id="themeSecondary" value="${settings.theme_secondary}"> Secondary
+                                <input type="color" id="themeBg" value="${settings.theme_bg}"> Background
+                            </div>
+                        </div>
+                        <button type="submit">Simpan Pengaturan</button>
+                    </form>
+                </div>
+            </div>
+            <!-- Modal Edit Produk -->
+            <div id="editModal" class="modal">
+                <div class="modal-content">
+                    <span class="close" onclick="closeEditModal()">&times;</span>
+                    <h3>✏️ Edit Akun</h3>
+                    <form id="editProductForm">
+                        <input type="hidden" id="editId">
+                        <div class="form-group"><label>Nama</label><input type="text" id="editName" required></div>
+                        <div class="form-group"><label>Deskripsi</label><textarea id="editDesc" rows="2"></textarea></div>
+                        <div class="form-group"><label>Spesifikasi</label><textarea id="editSpec" rows="3" required></textarea></div>
+                        <div class="form-group"><label>Harga</label><input type="number" id="editPrice" required></div>
+                        <div class="form-group"><label>Ganti Foto (opsional)</label><input type="file" id="editImage" accept="image/*"></div>
+                        <button type="submit">Update Akun</button>
+                    </form>
+                </div>
+            </div>
+        `;
+        document.getElementById('app').innerHTML = html;
+
+        // Tambah produk
+        document.getElementById('addProductForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('prodName').value;
+            const description = document.getElementById('prodDesc').value;
+            const spec = document.getElementById('prodSpec').value;
+            const price = parseInt(document.getElementById('prodPrice').value);
+            const file = document.getElementById('prodImage').files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    addProduct(name, description, spec, price, ev.target.result);
+                };
+                reader.readAsDataURL(file);
+            } else {
+                addProduct(name, description, spec, price, 'https://via.placeholder.com/300x200?text=No+Image');
+            }
+        });
+
+        // Settings form
+        document.getElementById('settingsForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newSettings = {
+                store_name: document.getElementById('storeName').value,
+                whatsapp_number: document.getElementById('whatsapp').value,
+                dana_number: document.getElementById('dana').value,
+                ovo_number: document.getElementById('ovo').value,
+                qris_image: settings.qris_image,
+                payment_methods: {
+                    dana: document.getElementById('payDana').checked,
+                    gopay: document.getElementById('payGopay').checked,
+                    ovo: document.getElementById('payOvo').checked,
+                    qris: document.getElementById('payQris').checked
+                },
+                theme_primary: document.getElementById('themePrimary').value,
+                theme_secondary: document.getElementById('themeSecondary').value,
+                theme_bg: document.getElementById('themeBg').value
+            };
+            const qrisFile = document.getElementById('qrisFile').files[0];
+            if (qrisFile) {
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    newSettings.qris_image = ev.target.result;
+                    saveSettings(newSettings);
+                    renderAdminPage();
+                };
+                reader.readAsDataURL(qrisFile);
+            } else {
+                saveSettings(newSettings);
+                renderAdminPage();
+            }
+        });
+    }
+
+    function addProduct(name, description, spec, price, image) {
+        const products = getProducts();
+        const newId = products.length ? Math.max(...products.map(p => p.id)) + 1 : 1;
+        products.push({ id: newId, name, description, spec, price, image });
+        saveProducts(products);
+        renderAdminPage();
+    }
+
+    window.editProduct = (id) => {
+        const products = getProducts();
+        const p = products.find(pr => pr.id === id);
+        if (!p) return;
+        document.getElementById('editId').value = p.id;
+        document.getElementById('editName').value = p.name;
+        document.getElementById('editDesc').value = p.description;
+        document.getElementById('editSpec').value = p.spec;
+        document.getElementById('editPrice').value = p.price;
+        document.getElementById('editModal').style.display = 'flex';
+        const form = document.getElementById('editProductForm');
+        form.onsubmit = (e) => {
+            e.preventDefault();
+            const newName = document.getElementById('editName').value;
+            const newDesc = document.getElementById('editDesc').value;
+            const newSpec = document.getElementById('editSpec').value;
+            const newPrice = parseInt(document.getElementById('editPrice').value);
+            const file = document.getElementById('editImage').files[0];
+            const updateProduct = (img) => {
+                const updatedProducts = products.map(pr => 
+                    pr.id === id ? { ...pr, name: newName, description: newDesc, spec: newSpec, price: newPrice, image: img } : pr
+                );
+                saveProducts(updatedProducts);
+                closeEditModal();
+                renderAdminPage();
+            };
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => updateProduct(ev.target.result);
+                reader.readAsDataURL(file);
+            } else {
+                updateProduct(p.image);
+            }
+        };
+    };
+    window.deleteProduct = (id) => {
+        if (confirm('Hapus akun ini?')) {
+            let products = getProducts();
+            products = products.filter(p => p.id !== id);
+            saveProducts(products);
+            renderAdminPage();
+        }
+    };
+    window.closeEditModal = () => {
+        document.getElementById('editModal').style.display = 'none';
+    };
+    window.logout = () => {
+        setCurrentUser(null);
+        render();
+    };
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    initData();
+    render();
+</script>
+</body>
+</html>
